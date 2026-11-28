@@ -49,7 +49,7 @@ fieldset label{flex-direction:row;align-items:center;gap:8px;font-size:15px;font
 </style>
 </head>
 <body>
-<header><h1>Lyric Typer <small class="hint">build 10</small></h1><button id="back" hidden>Back to songs</button></header>
+<header><h1>Lyric Typer <small class="hint">build 11</small></h1><button id="back" hidden>Back to songs</button></header>
 
 <main id="setup" class="wrap narrow"><div class="card stack">
 <h2 style="margin:0">Pick a song</h2>
@@ -90,7 +90,8 @@ fieldset label{flex-direction:row;align-items:center;gap:8px;font-size:15px;font
 <div class="tools"><button id="replay">Replay line</button><button id="skip">Skip line</button><button id="offm" aria-label="Lyrics 0.5 seconds earlier">Offset -0.5s</button><button id="offp" aria-label="Lyrics 0.5 seconds later">Offset +0.5s</button></div>
 <div class="tools"><button id="trm">Pause earlier</button><button id="trp">Pause later</button><span class="hint">Pause trim <b id="adj">0.0s</b></span></div>
 <p class="hint">LRCLIB only has line-level timestamps, so the time of each chunk's last word is estimated. If it stops before or after the word, use Pause earlier or Pause later (0.1s steps).</p>
-<label style="flex-direction:row;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--ink)"><input type="checkbox" class="lenSel"> Allow wrong characters (move on after the last character)</label><label style="flex-direction:row;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--ink)"><input type="checkbox" class="firstSel"> First-letter mode (type only the first letter of each word)</label><fieldset><legend>Pause at</legend><label><input type="radio" name="mode2" value="end"> End of line</label><label><input type="radio" name="mode2" value="start"> Start of line</label></fieldset>
+<label style="flex-direction:row;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--ink)"><input type="checkbox" class="lenSel"> Allow wrong characters (move on after the last character)</label><label style="flex-direction:row;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--ink)"><input type="checkbox" class="firstSel"> First-letter mode (type only the first letter of each word)</label><label>Playback speed<select id="rate"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1">1x (normal)</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option></select></label>
+<fieldset><legend>Pause at</legend><label><input type="radio" name="mode2" value="end"> End of line</label><label><input type="radio" name="mode2" value="start"> Start of line</label></fieldset>
 <div class="card"><div id="ctx"></div></div>
 </aside></div></main>
 
@@ -98,7 +99,7 @@ fieldset label{flex-direction:row;align-items:center;gap:8px;font-size:15px;font
 <script>
 const $=s=>document.querySelector(s),enc=encodeURIComponent,inp=$('#typed'),EPS=.1;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={first:store.get('first',false),len:store.get('len',true),done:new Set(),raw:[],size:0, /* 0 = full line */adj:store.get('adj',0),sing:-1,lines:[],cands:[],i:0,vid:null,title:'',artist:'',lrc:'',mode:store.get('mode','end'),tol:store.get('tol',true),off:0,waiting:false,replayUntil:null,player:null,ready:false,apiReady:false,lineStart:0,doneChars:0,doneMs:0,keys:0,okKeys:0,chars:[],tk:[],keyIdx:new Set(),spans:[]};
+const S={rate:store.get('rate',1),rateReady:false,first:store.get('first',false),len:store.get('len',true),done:new Set(),raw:[],size:0, /* 0 = full line */adj:store.get('adj',0),sing:-1,lines:[],cands:[],i:0,vid:null,title:'',artist:'',lrc:'',mode:store.get('mode','end'),tol:store.get('tol',true),off:0,waiting:false,replayUntil:null,player:null,ready:false,apiReady:false,lineStart:0,doneChars:0,doneMs:0,keys:0,okKeys:0,chars:[],tk:[],keyIdx:new Set(),spans:[]};
 window.onYouTubeIframeAPIReady=()=>{S.apiReady=true};
 
 /* ---------- helpers ---------- */
@@ -152,12 +153,17 @@ $('#back').onclick=toSetup;$('#newsong').onclick=toSetup;
 function resetStats(){S.doneChars=0;S.doneMs=0;S.keys=0;S.okKeys=0;S.lineStart=0;$('#wpm').textContent='0';$('#acc').textContent='100%'}
 function loadPlayer(n=0){
  if(!S.apiReady){if(n>50)return setChip('YouTube player failed to load. Check your connection or ad blocker.',1);setChip('Loading player...');return setTimeout(()=>loadPlayer(n+1),200)}
- if(S.player){S.ready=true;S.player.loadVideoById(S.vid);startAt(0);return}
+ if(S.player){S.ready=true;S.rateReady=false;S.player.loadVideoById(S.vid);startAt(0);return}
  S.player=new YT.Player('yt',{videoId:S.vid,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
   onReady:()=>{S.ready=true;startAt(0)},
+  onStateChange:e=>{if(e.data===1){applyRate();S.rateReady=true}}, // a new video may reset the speed, so re-apply once it plays
+  onPlaybackRateChange:e=>{if(S.rateReady&&e.data!==S.rate){S.rate=e.data;store.set('rate',S.rate);syncRate()}}, // user changed it in YouTube's own menu
+
   onError:e=>setChip('This video cannot be played here (error '+e.data+'). Try another upload.',1)}})}
+function applyRate(){if(S.player&&S.ready&&S.player.setPlaybackRate&&S.player.getPlaybackRate()!==S.rate)S.player.setPlaybackRate(S.rate)}
+function syncRate(){const r=$('#rate');r.value=String(S.rate);if(r.value!==String(S.rate)){r.add(new Option(S.rate+'x',S.rate));r.value=String(S.rate)}}
 function startAt(i){lastT=null;S.done.clear();S.i=i;S.waiting=false;S.replayUntil=null;buildLine();S.player.seekTo(Math.max(0,S.lines[i].start+S.off-.6),true);S.player.playVideo();setChip()}
-const gate=i=>(S.mode==='end'?S.lines[i].end:S.lines[i].start)+S.off+S.adj-EPS;
+const gate=i=>(S.mode==='end'?S.lines[i].end:S.lines[i].start)+S.off+S.adj-EPS*Math.max(1,S.rate);
 function hold(){S.player.pauseVideo();S.waiting=true;setChip()}
 let lastT=null,lastNow=0; // previous poll: used to spot scrubs and to see which stop points were crossed
 function resync(t){ // user seeked: target the chunk being sung at the new playhead (first chunk whose stop point is still ahead)
@@ -230,7 +236,7 @@ function advance(skip,ok){
 function finish(){$('#bar').style.width='100%';const w=wpm(),best=saveRecent(w);
  $('#res').textContent=w+' WPM, '+acc()+'% accuracy (best '+best+' WPM)';$('#typing').hidden=true;$('#done').hidden=false;S.player.pauseVideo()}
 $('#again').onclick=()=>{resetStats();$('#typing').hidden=false;$('#done').hidden=true;startAt(0)};
-$('#replay').onclick=()=>{const L=S.lines[S.i];if(!L)return;lastT=null;S.replayUntil=L.end+S.off+S.adj-EPS;S.waiting=false;S.player.seekTo(Math.max(0,L.start+S.off-.2),true);S.player.playVideo();setChip();inp.focus()};
+$('#replay').onclick=()=>{const L=S.lines[S.i];if(!L)return;lastT=null;S.replayUntil=L.end+S.off+S.adj-EPS*Math.max(1,S.rate);S.waiting=false;S.player.seekTo(Math.max(0,L.start+S.off-.2),true);S.player.playVideo();setChip();inp.focus()};
 $('#skip').onclick=()=>{if(S.i<S.lines.length)advance(true)};
 function bump(d){S.off=Math.round((S.off+d)*10)/10;store.set('off:'+S.vid,S.off);$('#off').textContent=S.off.toFixed(1)+'s';inp.focus()}
 $('#offm').onclick=()=>bump(-.5);$('#offp').onclick=()=>bump(.5);
@@ -251,6 +257,7 @@ FEATURED.forEach(f=>{const b=document.createElement('button'),img=new Image(),t=
  b.className='song';img.src='https://i.ytimg.com/vi/'+f.id+'/mqdefault.jpg';img.alt='';img.onerror=()=>img.remove();
  t.textContent='Play this song';sub.textContent='Click to fetch lyrics and start';b.append(img,t,sub);b.onclick=()=>playFeatured(f);$('#feat').appendChild(b);
  meta(f.id).then(m=>{if(m)t.textContent=m.title+(m.artist?' - '+m.artist:'')})});
+syncRate();$('#rate').onchange=e=>{S.rate=+e.target.value;store.set('rate',S.rate);applyRate();inp.focus()};
 $('#tol').checked=S.tol;syncMode();showAdj();recent();
 </script>
 </body>
