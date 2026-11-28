@@ -41,15 +41,18 @@ fieldset label{flex-direction:row;align-items:center;gap:8px;font-size:15px;font
 .tools{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:13px;color:var(--mute);margin:0}
 #sing{font-size:18px;font-weight:600;color:var(--mute);min-height:1.5em}.sing-box small{font-size:12px;color:var(--mute)}
 #ctx .sing{background:var(--accbg);border-radius:6px;padding-left:6px}
-.feat{display:flex;gap:14px;flex-wrap:wrap}
-.song{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:260px;height:auto;padding:10px;text-align:left}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px} /* three cards per row, extra songs wrap */
+.song{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;height:auto;padding:8px;text-align:left}
+.song span{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.song small{font-size:12px}
+@media (max-width:560px){.feat{grid-template-columns:1fr}}
 .song img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#162226;display:block}
 .song small{font-weight:500;color:var(--mute)}
 @media (max-width:900px){.stage{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><h1>Lyric Typer <small class="hint">build 13</small></h1><button id="back" hidden>Back to songs</button></header>
+<header><h1>Lyric Typer <small class="hint">build 14</small></h1><button id="back" hidden>Back to songs</button></header>
 
 <main id="setup" class="wrap narrow"><div class="card stack">
 <h2 style="margin:0">Pick a song</h2>
