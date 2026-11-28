@@ -49,7 +49,7 @@ fieldset label{flex-direction:row;align-items:center;gap:8px;font-size:15px;font
 </style>
 </head>
 <body>
-<header><h1>Lyric Typer <small class="hint">build 11</small></h1><button id="back" hidden>Back to songs</button></header>
+<header><h1>Lyric Typer <small class="hint">build 13</small></h1><button id="back" hidden>Back to songs</button></header>
 
 <main id="setup" class="wrap narrow"><div class="card stack">
 <h2 style="margin:0">Pick a song</h2>
@@ -248,7 +248,7 @@ function trim(d){S.adj=Math.round((S.adj+d)*10)/10;store.set('adj',S.adj);showAd
 $('#trm').onclick=()=>trim(-.1);$('#trp').onclick=()=>trim(.1);
 document.querySelectorAll('.lenSel').forEach(el=>{el.checked=S.len;el.onchange=e=>{S.len=e.target.checked;store.set('len',S.len);document.querySelectorAll('.lenSel').forEach(x=>x.checked=S.len)}});
 document.querySelectorAll('.firstSel').forEach(el=>{el.checked=S.first;el.onchange=e=>{S.first=e.target.checked;store.set('first',S.first);document.querySelectorAll('.firstSel').forEach(x=>x.checked=S.first);if(!$('#play').hidden&&S.i<S.lines.length)buildLine()}});
-const FEATURED=[{id:'BI9HQCzpDgQ'}]; // add more {id:'...'} entries to get more cards
+const FEATURED=[{id:'BI9HQCzpDgQ'},{id:'syFZfO_wfMQ'},{id:'H5v3kku4y6Q'}]; // add more {id:'...'} entries to get more cards
 async function playFeatured(f){S.vid=f.id;S.raw=[];S.lines=[];$('#start').disabled=true;
  $('#url').value='https://www.youtube.com/watch?v='+f.id;msg('Fetching video info...');
  const m=await meta(f.id);if(!m)return msg('Could not read the video info. Fill in the title and artist below, then press Search again.',1);
